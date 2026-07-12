@@ -1,0 +1,151 @@
+---
+title: "Lab 10: Predicting house prices"
+author: "Amish Desetty"
+date: "`r Sys.Date()`"
+output: 
+  pdf_document:
+    highlight: tango
+    toc: false
+    df_print: kable
+    fig_caption: no
+    number_sections: no
+    dev: pdf
+  html_document:
+    highlight: tango
+    self_contained: true
+    theme: paper
+    toc: no
+    df_print: kable
+    fig_caption: no
+    number_sections: no
+    smart: yes
+    dev: svg
+geometry: margin=1in
+fontsize: 11pt
+documentclass: article
+---
+
+```{r setup, include = FALSE}
+# DO NOT ALTER CODE IN THIS CHUNK
+# Set knitr options
+knitr::opts_chunk$set(echo = TRUE)
+# Load required packages
+suppressPackageStartupMessages(library(tidyverse, quietly = TRUE))
+suppressPackageStartupMessages(library(modelr))
+suppressPackageStartupMessages(library(broom))
+suppressPackageStartupMessages(library(lmvar))
+# Load data
+train <- read_csv("housing_train.csv")
+test <- read_csv("housing_test.csv")
+```
+
+* * *
+
+## Lab report
+
+## Exercises
+
+#### Exercise 1
+
+
+```{r}
+ggplot(train, aes(x = longitude, y = latitude)) +
+  geom_point(alpha = 0.15)
+```
+**What are the other two regions with a large density of districts?**
+
+The two other dense regions are Southern California coast(LA/ San Diego area) and Northern California coast(San Francisco Bay Area).
+
+
+#### Exercise 2
+
+```{r}
+ggplot(train, aes(x = longitude, y = latitude, color = median_house_value)) +
+  geom_point(alpha = 0.15)
+```
+**Where do most of the high house values seem to be located in California?**
+
+High house values are mostly located along the coastal regions, especially the San Francisco Bay Area and the Southern California coast.
+
+
+
+#### Exercise 3
+
+```{r}
+train %>%
+  pivot_longer(
+    cols = c(housing_median_age, total_rooms, total_bedrooms, population, households, median_income),
+    names_to = "variable",
+    values_to = "value"
+  ) %>%
+  ggplot(aes(x = value, y = median_house_value)) +
+  geom_point(alpha = 0.2) +
+  facet_wrap(~variable, scales = "free")
+```
+**Which variable has the most obvious relationship with median_house_value?**
+
+median_income has the strongest relationship with house value.
+
+**What value does the response variable go up to? Do you thing this will cause a problem for making predictions with a linear model, and why?**
+
+The response varibale goes up to around $500,000. This will cause a problem because linear models may underestimate expensive houses because values are artificially capped.
+
+
+
+#### Exericse 4
+
+```{r}
+ggplot(train, aes(x= ocean_proximity, y = median_house_value)) +
+  geom_boxplot()
+```
+**Which category seems to have most of its districts distributed at low median housse prices?**
+
+INLAND has teh lowest house prices overall.
+
+
+#### Exericse 5
+
+```{r}
+model_1 <- lm(median_house_value ~ median_income,
+              data = train,
+              y = TRUE,
+              x = TRUE)
+```
+
+```{r}
+cv.lm(model_1, k = 5)
+```
+**What is the validation RMSE of this model**
+
+The RMSE of this model is 83579.48.
+
+#### Exericse 6
+
+```{r}
+model_2 <- lm(median_house_value ~.,
+              data = train,
+              y = TRUE,
+              x = TRUE)
+```
+
+```{r}
+cv.lm(model_2, k = 5)
+```
+**Report the RMSE value**
+
+RMSE = 68643.38
+
+**Which model performs best?**
+
+model_2 peforms better because it uses more information.
+
+#### Exericse 7
+
+```{r}
+rmse(model_2, test)
+```
+**What is the root mean square of this model on the test data. Is that better or worse than the error in cross validation(is your model more or less acurate on the test data)?**
+
+The RMSE is 69274.6. The model is slightly less accurate on new. The test set is completely new, so it makes sense that the performance drops a bit. This is normal and suggests overfitting, but not severely.
+
+
